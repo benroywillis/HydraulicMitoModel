@@ -1,0 +1,6 @@
+# vi swap files.
+*.swp
+# libreoffice temporaries.
+*.~lock.*
+# python temporaries.
+__pycache__
