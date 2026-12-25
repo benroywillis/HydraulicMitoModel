@@ -1,6 +1,6 @@
-function [J] = Fluxes(x,param)
+function [f] = MetabolitesFlux(t,x,param)
 
-% This function outputs the discrete time flux values for the hydraulic model.
+% Rate Equations and Time Derivatives for the hydraulic model.
 
 % Defining Global Variables
 global iFAT iCHO iNADH iPMF iATP iPCR
@@ -13,6 +13,7 @@ PMF   = x(iPMF);
 ATP   = x(iATP);
 PCR   = x(iPCR);
 
+
 %Defining parameters (Vmax of DH & proton leak; conductances of DH, ETC, VA; velocity of ATPase)
 Cbox   = param(1); %conductance of the Beta oxidation pathway into matrix redox tank
 Cpdh   = param(2); %conductance of the glycolytic pathway into matrix redox tank
@@ -22,6 +23,8 @@ Cpl    = param(5); %conductance of proton leak
 Cel    = param(6); %conductance of electron leak (= J/Gr)
 Cck    = param(7); %high conductance pipe (CKase) connecting PCr and ATP tanks
 ATPmax = param(12); %this is max ATP breakdown rate (1200 mlH2O/sec)
+Po     = param(13);
+Effcon = param(14);
 
 Pa = 9806; %converts tank H2O height (m) into pressure in Pascals (Pa)
 
@@ -78,8 +81,6 @@ J_ATP = param(12);
 %       J_ATP = vmax;
 % end
 
-
-
 % Computing proton leak flux
 
 Cpl = param(5); %Conductance of the proton leak pipe which leaves from the PMF tank
@@ -100,16 +101,15 @@ Apcr  = param(11); %PCR tank area
 % Afat  = param(12); %FAT tank area
 % Acho  = param(13); %CHO tank area
 
-% Outputting Fluxes
+% Computing Time Derivatives of Global Variables
 
-% *1000000 converts m^3 H2O to mL H2O
+f(iNADH)    = (J_BOX + J_PDH - J_ETC - J_SO)/Anadh; %
+f(iPMF)     = (J_ETC - J_VA - J_HL)/Apmf; %
+f(iATP)     = (J_VA + J_CK - J_ATP)/Aatp;
+f(iPCR)     = (-J_CK)/Apcr;
+f(iFAT)     = 0; % -J_BOX/Afat;
+f(iCHO)     = 0; % -J_PDH/Acho;
 
-J(1)  = J_BOX*1000000; 
-J(2)  = J_PDH*1000000;
-J(3)  = J_ETC*1000000;
-J(4)  = J_VA*1000000;
-J(5)  = J_HL*1000000;
-J(6)  = J_SO*1000000;
-J(7)  = J_CK*1000000;
-J(8)  = J_ATP*1000000;
+f = f';
+
 

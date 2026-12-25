@@ -1,6 +1,6 @@
-function [f] = Metabolites(t,x,param)
+function [J] = FluxesFlux(x,param)
 
-% Rate Equations and Time Derivatives for the hydraulic model.
+% This function outputs the discrete time flux values for the hydraulic model.
 
 % Defining Global Variables
 global iFAT iCHO iNADH iPMF iATP iPCR
@@ -13,7 +13,6 @@ PMF   = x(iPMF);
 ATP   = x(iATP);
 PCR   = x(iPCR);
 
-
 %Defining parameters (Vmax of DH & proton leak; conductances of DH, ETC, VA; velocity of ATPase)
 Cbox   = param(1); %conductance of the Beta oxidation pathway into matrix redox tank
 Cpdh   = param(2); %conductance of the glycolytic pathway into matrix redox tank
@@ -23,8 +22,6 @@ Cpl    = param(5); %conductance of proton leak
 Cel    = param(6); %conductance of electron leak (= J/Gr)
 Cck    = param(7); %high conductance pipe (CKase) connecting PCr and ATP tanks
 ATPmax = param(12); %this is max ATP breakdown rate (1200 mlH2O/sec)
-Po     = param(13);
-Effcon = param(14);
 
 Pa = 9806; %converts tank H2O height (m) into pressure in Pascals (Pa)
 
@@ -45,7 +42,7 @@ DATP = 7.8-ATP;
 Act = yint + p1*DATP + p2*(DATP)^2 + p3*(DATP)^3; %ATP energy activation of glycolysis
 J_PDH = Pa*(CHO-NADH)* Cpdh * Act;
 
-% Computing flux of NADH electrons into proton motive force
+% Computing flux of NADH electrons into PMF
 
 Cetc = param(3); %Conductance of the ETC pipe
 
@@ -54,13 +51,13 @@ J_ETC = Pa*(NADH-PMF)*Cetc;
 % Computing flux of protons into ATP Synthesis & Export
 
 Cva = param(4); % Conductance of the Complex V + ANT pipe
-KmADP = 1.5;   %this Km appears to give a K0.5ADP during sims of about 20 uM
+KmADP = 1.5;   %this Km gives a K0.5ADP during sims of about 20 uM
 nH = 2;
 VAkin = (8-ATP)^nH/((8-ATP)^nH+KmADP^nH); %M-M relation with Hill nH and "KmADP"
 
 J_VA = Pa*(PMF-ATP)*Cva*VAkin;
  
-% Computing flux of PCr into ATP
+% Computing flux of PCR into ATP
 
 Cck = param(7); %Conductance of the CKase pipe
 
@@ -80,6 +77,8 @@ J_ATP = param(12);
 % else
 %       J_ATP = vmax;
 % end
+
+
 
 % Computing proton leak flux
 
@@ -101,14 +100,16 @@ Apcr  = param(11); %PCR tank area
 % Afat  = param(12); %FAT tank area
 % Acho  = param(13); %CHO tank area
 
-% Computing Time Derivatives of Global Variables
-f(iFAT)     = 0; % -J_BOX/Afat;
-f(iCHO)     = 0; % -J_PDH/Acho;
-f(iNADH)    = (J_BOX + J_PDH - J_ETC - J_SO)/Anadh; %
-f(iPMF)     = (J_ETC - J_VA - J_HL)/Apmf; %
-f(iATP)     = (J_VA + J_CK - J_ATP)/Aatp;
-f(iPCR)     = (-J_CK)/Apcr;
+% Outputting Fluxes
 
-f = f';
+% *1000000 converts m^3 H2O to mL H2O
 
+J(1)  = J_BOX*1000000; 
+J(2)  = J_PDH*1000000;
+J(3)  = J_ETC*1000000;
+J(4)  = J_VA*1000000;
+J(5)  = J_HL*1000000;
+J(6)  = J_SO*1000000;
+J(7)  = J_CK*1000000;
+J(8)  = J_ATP*1000000;
 

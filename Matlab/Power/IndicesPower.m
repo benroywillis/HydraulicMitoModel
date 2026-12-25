@@ -1,4 +1,4 @@
-function Indices()
+function IndicesPower()
 % This function creates an index for the state variables of the hydraulic
 % model.
 
