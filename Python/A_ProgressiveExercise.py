@@ -5,16 +5,37 @@
 import Indices
 from Fluxes import Fluxes
 from Metabolites import Metabolites
-import scipy        # for ode15s
+import scipy
+import matplotlib.pyplot as plt
+
+# Helper function to executing simulations.
+def integrate(xo, param, t_start, t_limit):
+    # Conversion from https://scipy.github.io/old-wiki/pages/NumPy_for_Matlab_Users.html
+    max_step = 5e-2
+    # max_step = 1e-4
+    ode15s = scipy.integrate.ode(Metabolites).set_integrator('vode', method="bdf", order=3, max_step=max_step, nsteps=1000000)
+
+    x = [xo]
+    t = [0]
+    odesolver = ode15s.set_initial_value(xo, t_start).set_f_params(param)
+    while (odesolver.successful()) and (odesolver.t < t_limit):
+        odesolver.integrate(odesolver.t+max_step)
+        x.append(odesolver.y.tolist())
+        t.append(odesolver.t)
+        # print("Last results were "+str(x)+", "+str(t))
+        print("Last time step was "+str(t[-1]))
+    if not odesolver.successful():
+        print("odesolver failed!")
+    return t, x
 
 # Load Initial Conditions
 xo = [
-     8.1, # iFAT initial tank level.
-    10.0, # iCHO initial tank level.
-     8.0, # iGr  initial tank level.
-     8.0, # iGh  initial tank level.
-     7.5, # iGA  initial tank level.
-     7.5, # iPCR initial tank level.
+     8.1, #  iFAT initial tank level.
+    10.0, #  iCHO initial tank level.
+     8.0, # iNADH initial tank level.
+     8.0, #  iPMF initial tank level.
+     7.5, #  iATP initial tank level.
+     7.5, #  iPCR initial tank level.
 ]
 param = [
      2.50e-8,  # Conductance of beta oxidation pathway.
@@ -34,43 +55,41 @@ param = [
      1.22e-3   # Vmax of constant ATP breakdown.
 ]
 
-# # Conversion from https://scipy.github.io/old-wiki/pages/NumPy_for_Matlab_Users.html
-max_step = 5e-2
-ode15s = scipy.integrate.ode(Metabolites).set_integrator('vode', method="bdf", order=15, max_step=max_step)
+# Resting metabolism intubation.
+vatp = param[11]
+param[11] = 0.03*vatp #resting metabolic rate (fraction of Vmax)
+t_ib1 = 1 # resting metabolism
+t, x  = integrate(xo, param, 0, t_ib1)
+J1    = Fluxes(x[-1], param)
+xo    = list(x[-1])
+x1    = x
+t1    = t
 
-Ex = 2 #this denotes exercising condition (Ca2+ activation)
+print("Fluxes after initial rest period: "+str(J1))
+print("Tank levels after initial rest period: "+str(xo))
 
-param[11] = 0.03*param[11] #resting metabolic rate (fraction of Vmax)
+# Exercise intubation.
+Ex = 2 # This denotes exercising condition (Ca2+ activation)
+Cpdh = param[1]
+Cetc = param[2]
+Cva  = param[3]
+Po   = param[12]
+param[2] = Ex*Cpdh
+param[3] = Ex*Cetc
+param[4] = Ex*Cva
+param[11] = 1.00*vatp
+param[12] = 0.25*Po # 1st exercise intensity
 
+t_ib2 = 1 # 6 min constant-load exercise
+t, x  = integrate(xo, param, 0, t_ib2)
+J2    = Fluxes(x[-1], param)
+xo    = x[-1]
+x2    = x
+t2    = t
 
-t_ib1 = 360 # resting metabolism
-t = 0
-x = xo
-odesolver = ode15s.set_initial_value(xo, t).set_f_params(x, param)
-while odesolver.successful() and odesolver.t < t_ib1:
-    odesolver.integrate(odesolver.t+max_step)
-# exit(odesolver.y)
-J1 = Fluxes(odesolver.y,param)
-xo = odesolver.y
-x1 = xo
-t1 = odesolver.t
+print("Fluxes after first exercise period: "+str(J2))
+print("Tank levels after first exercise period: "+str(xo))
 
-# param(2) = Ex*Cpdh
-# param(3) = Ex*Cetc
-# param(4) = Ex*Cva
-
-# param(12) = 1.0*vatp
-# param(13) = .25*Po #1st exercise intensity
-
-
-# t_ib2 = 360 # 6 min constant-load exercise
-# [t,x] = ode15s(@Metabolites,[0 t_ib2],xo,options,param)
-
-
-# J2 = Fluxes(x(end,:),param)
-# xo = x(end,:)
-# x2 = x
-# t2 = t
 
 # param(13) = .5*Po
 
@@ -108,9 +127,9 @@ t1 = odesolver.t
 # xo = x(end,:)
 # x5 = x
 # t5 = t
-
-# x = [x1' x2' x3' x4' x5']'
-# t = [t1' (t2+t_ib1)' (t3+t_ib2+t_ib1)' (t4+t_ib3+t_ib2+t_ib1)' (t5+t_ib4+t_ib3+t_ib2+t_ib1)']
+print(x1)
+x = x1.append(x2)# x3' x4' x5']'
+t = t1.append([t+t_ib1 for t in t2])# (t3+t_ib2+t_ib1)' (t4+t_ib3+t_ib2+t_ib1)' (t5+t_ib4+t_ib3+t_ib2+t_ib1)']
 
 
 # #Defining array for download into Excel
@@ -125,8 +144,14 @@ t1 = odesolver.t
 # #Plotting
 # Xatp = param(10)
 # Xpcr = param(11)
-
-
+print(t)
+print([row[Indices.iATP] for row in x])
+fig = plt.figure(figsize=(12,12))
+ax0 = fig.add_subplot(2,2,1)
+ax0.scatter(t, [row[Indices.iATP] for row in x], color='red', alpha=0.7)
+ax0.set_xlabel("Seconds")
+ax0.set_ylabel("ATP water tank level [m]")
+plt.show()
 # figure('NumberTitle','off','Name','CKase & OxPhos flux')
 # xx=cat(1,0,-diff(x(:,6)))
 # tt=cat(1,0,diff(t'))

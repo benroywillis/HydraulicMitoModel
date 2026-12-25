@@ -12,7 +12,6 @@ def Fluxes(x, param):
     ATP   = x[Indices.iATP]
     PCR   = x[Indices.iPCR]
 
-
     # Defining parameters (Vmax of DH & proton leak conductances of DH, ETC, VA velocity of ATPase)
     Cbox   = param[0] # conductance of the Beta oxidation pathway into matrix redox tank
     Cpdh   = param[1] # conductance of the glycolytic pathway into matrix redox tank

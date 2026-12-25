@@ -1,7 +1,7 @@
 import Indices
 import math
 
-def Metabolites(x, param):
+def Metabolites(t, x, param):
     # Rate Equations and Time Derivatives for the hydraulic model.
 
     # Defining local variables
@@ -11,7 +11,6 @@ def Metabolites(x, param):
     PMF   = x[Indices.iPMF]
     ATP   = x[Indices.iATP]
     PCR   = x[Indices.iPCR]
-
 
     # Defining parameters (Vmax of DH & proton leak conductances of DH, ETC, VA velocity of ATPase)
     Cbox   = param[0] # conductance of the Beta oxidation pathway into matrix redox tank
@@ -53,7 +52,7 @@ def Metabolites(x, param):
 
     KmADP = 1.5   # this Km appears to give a K0.5ADP during sims of about 20 uM
     nH = 2
-    VAkin = (8-ATP)**nH/((8-ATP)**nH+KmADP**nH) # M-M relation with Hill nH and "KmADP"
+    VAkin = ((8-ATP)**nH)/((8-ATP)**nH + KmADP**nH) # M-M relation with Hill nH and "KmADP"
 
     J_VA = Pa*(PMF-ATP)*Cva*VAkin
     
