@@ -1,19 +1,298 @@
 # Mitochondria Hydraulic Model
-This repository contains a computational model for a hydraulic model proxy to mitochondrial lab-bench experiments.
 
-## Layout
-- `Matlab/Flux`, `Matlab/Power`: the Matlab source and its stored results (.xlsx), from `2025_Hydraulic_Model_Final`
-  (`2025_Hydr_Model - Flux` and `- Power`).
-- `Python`: the Python port. `Ode15s.py` holds the SciPy replacement for Matlab's `ode15s`; `Protocols.py` has one entry
-  per Matlab driver script.
+A computer model of how muscle mitochondria supply energy during exercise. The model represents fuels and energy
+stores as tanks of water, and the reactions between them as pipes.
 
-`A_ProExFlux3min.m` and `A_ProExFlux3minNoCHO.m` both write to `ExcelProExFlux3min.xlsx`. Here the two results are kept
-apart: `ExcelProExFlux3min.xlsx` is the normal-fuel run (from `2026_Manuscript_incl_Code/2026_FluxModel`), and
-`ExcelProExFlux3minNoCHO.xlsx` is the no-CHO run (found under the shared name in `2025_Hydr_Model - Flux`).
+Wayne Willis and colleagues wrote the model in Matlab. This repository holds the Matlab code, its stored results, and a Python version
+that gives nearly the same results with free software. You do not need Matlab to use the Python version.
 
-## Use
-Needs numpy, scipy, openpyxl, and matplotlib for `--plot`.
+1. Getting Started: install Python and SciPy.
+2. HowTo: run simulations.
+3. Reproduce the manuscript.
+4. Troubleshoot.
 
-    cd Python
+
+## 1. Getting Started
+
+You only need to do this once. First download the model, then choose **one** way to install Python:
+
+- **VS Code.** A comfortable editor that shows files, code and results in one window. Choose this if unsure.
+- **Anaconda.** One large download that includes Python, SciPy and an editor named Spyder.
+- **Command line.** The smallest install, for people who already use a terminal.
+
+With every option you will type some commands into a "terminal". If you have never used one, read the start of
+this guide, up to and including "Navigation on the command line":
+https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line
+You do not need to install any of the extra tools it mentions.
+
+### Download the model
+
+Go to https://github.com/benroywillis/HydraulicMitoModel, click the green "Code" button, then "Download ZIP".
+Unzip it somewhere easy to find, such as your Documents folder.
+Help: https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives
+
+### VS Code
+
+1. Install Python from https://www.python.org/downloads/
+   (On Ubuntu or Debian, run `sudo apt install python3-venv` instead.)
+2. Install VS Code from https://code.visualstudio.com/download
+3. Open VS Code and install the Python extension:
+   https://marketplace.visualstudio.com/items?itemName=ms-python.python
+4. Choose File > Open Folder, and select the folder that contains this README.
+5. Press Ctrl+Shift+P (Cmd+Shift+P on Mac), type "Python: Create Environment", and press Enter.
+   Choose "Venv", then your Python version. Tick `requirements.txt` if VS Code offers it.
+6. Choose Terminal > New Terminal. A panel opens where you type the commands in the HowTo.
+7. Type this to make sure you have every package:
+
+       python -m pip install -r requirements.txt
+
+Help: https://code.visualstudio.com/docs/python/python-tutorial
+
+### Anaconda
+
+1. Install Anaconda Distribution from https://www.anaconda.com/download
+   Larger organizations may need a paid license; see https://www.anaconda.com/legal
+2. Open "Anaconda Prompt" on Windows, or "Terminal" on Mac and Linux.
+3. Type `cd`, a space, and the location of the folder that contains this README, then press Enter. Keep the quotation
+   marks. For example (on Windows, use `\` instead of `/`):
+
+       cd "Documents/HydraulicMitoModel-main"
+
+4. Type this to make sure you have every package:
+
+       python -m pip install -r requirements.txt
+
+Type the HowTo commands in this same window. Use Spyder to read and edit the code.
+Help: https://www.anaconda.com/docs/getting-started/anaconda/install and https://docs.spyder-ide.org/current/index.html
+
+### Command line
+
+1. Install Python from https://www.python.org/downloads/. For help with your system, see:
+
+   - Windows: https://docs.python.org/3/using/windows.html
+   - Mac: https://docs.python.org/3/using/mac.html
+   - Linux: https://docs.python.org/3/using/unix.html (Most Linux systems already include Python.)
+     On Ubuntu or Debian, also run: `sudo apt install python3-venv`
+
+2. Open "Command Prompt" on Windows, or "Terminal" on Mac and Linux. Type `cd`, a space, and the location of the
+   folder that contains this README, then press Enter. Keep the quotation marks. For example (on Windows, use `\`
+   instead of `/`):
+
+       cd "Documents/HydraulicMitoModel-main"
+
+3. Install SciPy and the other packages. These commands make a private folder named `.venv` for the packages, so
+   nothing else on your computer changes. Type them one at a time, pressing Enter after each.
+
+   Windows (Command Prompt):
+
+       py -m venv .venv
+       .venv\Scripts\activate
+       python -m pip install -r requirements.txt
+
+   Mac and Linux:
+
+       python3 -m venv .venv
+       source .venv/bin/activate
+       python -m pip install -r requirements.txt
+
+Help: https://scipy.org/install/ and https://packaging.python.org/en/latest/tutorials/installing-packages/
+
+### What you installed
+
+SciPy solves the equations, NumPy does the arithmetic, openpyxl reads Excel files, and Matplotlib draws graphs.
+
+
+## 2. HowTo
+
+### Set up script executions
+
+The sections below show each run as a command, such as `python SCRIPT.py OPTIONS`. The first name is the script to
+run. Everything after it is the script's options: the simulation name, and extras that start with `--`.
+
+If you use a command line, type the commands as shown. First `cd` to the folder that contains this README, activate
+the environment as you did during installation, and type `cd Python`.
+
+If you use VS Code, choose what to run from a menu. If you use Spyder, enter the options in its run settings.
+HydraulicModel.py stops with an error if you run it without a simulation name.
+
+**VS Code**
+
+This repository includes a settings file, `.vscode/launch.json`, that sets up the runs for you.
+
+1. Choose File > Open Folder and open the folder that contains this README. VS Code only finds the settings file if
+   you open this exact folder, not a folder above or inside it.
+2. Select the Run and Debug view in the sidebar.
+3. Pick a run from the drop-down list at the top:
+   - "Run a simulation and show graphs" (the `--plot` command below)
+   - "Run a simulation and save results.csv" (the `--csv` command below)
+   - "Compare one simulation with Matlab"
+   - "Compare all simulations with Matlab"
+4. Choose Run > Run Without Debugging. If VS Code shows a list of simulations, pick one.
+
+The numbers appear in the terminal panel. VS Code saves results.csv in the folder that contains this README, and
+replaces it each time, so rename any results you want to keep. The triangle button at the top right of the editor
+does not use these settings.
+
+To use other options, open `.vscode/launch.json` and change an `args` line. Put each option in its own quotation
+marks, separated by commas. If you add a simulation to Protocols.py, add its name to the list in this file too.
+Help: https://code.visualstudio.com/docs/python/debugging
+
+**Anaconda (Spyder)**
+
+1. Open Spyder, then open the script from the `Python` folder.
+2. Choose Run > Configuration per file.
+3. Under the custom configuration for the IPython Console, turn on the command line options and type the script's
+   options there, separated by spaces, exactly as they appear in the command. Leave out `python` and the script name.
+4. Click Run. Spyder remembers the options for that file, so change them here to run something else.
+
+Graphs appear in Spyder's Plots pane instead of a separate window. For CompareToMatlab.py, choose the external
+terminal as the runner in step 3, because it runs several simulations at the same time.
+Help: https://docs.spyder-ide.org/current/panes/editor.html
+
+### Run a simulation
+
+    python HydraulicModel.py ProExFlux3min
+
+After a few seconds this prints one row for the end of each exercise stage. The last row should read (this
+example leaves out some columns):
+
+        t      NADH       PMF       ATP       PCR      Jbox      Jpdh       Jva
+ 900.0000    7.3812    6.6151    5.3020    5.3020  310.1579  891.7317 1199.9999
+
+- `t` is time in seconds.
+- `FAT`, `CHO`, `NADH`, `PMF`, `ATP` and `PCR` are water levels in the tanks, in meters.
+- Names starting with `J` are flows through the pipes, in mL of water per second: `Jbox` (beta oxidation), `Jpdh`
+  (pyruvate dehydrogenase), `Jetc` (electron transport chain), `Jva` (Complex V + ANT), `Jhl` (proton leak),
+  `Jso` (electron leak), `Jck` (creatine kinase) and `Jatp` (ATP use).
+
+To see graphs (close the graph window to finish):
+
     python HydraulicModel.py ProExFlux3min --plot
-    python CompareToMatlab.py --verbose
+
+To save every time step to a file that opens in Excel:
+
+    python HydraulicModel.py ProExFlux3min --csv results.csv
+
+### Choose a simulation
+
+Replace `ProExFlux3min` with any name below. In the "flux" model ATP use is a fixed fraction of its maximum (Vmax).
+In the "power" model the simulation fixes the muscle's power output (as a fraction of 28 W) and calculates ATP use
+from it.
+
+| Name               | Model | What it simulates                                                   |
+|--------------------|-------|---------------------------------------------------------------------|
+| ProExFlux3min      | flux  | Rest, then 25, 50, 75, 100% effort, 3 min each                      |
+| ProExFlux3minNoCHO | flux  | The same, with no carbohydrate available                            |
+| ProExFlux6min      | flux  | Rest, then 25, 65, 85, 100% effort, 6 min each                      |
+| 10stageFlux        | flux  | 25, 65, 85, 100% effort, 6 min each, with a 6 min recovery after each |
+| KineticsFlux       | flux  | 25, 50, 75, 100% effort, 6 min each, with a 6 min recovery after each |
+| Vmax90secFlux      | flux  | 3 min rest, then 90 sec at 100% effort                              |
+| BoltFlux           | flux  | 9.6 sec sprint at 3 times the aerobic maximum                       |
+| ProExPower         | power | Rest, then 25, 50, 75, 100% power, 6 min each                       |
+| KineticsPower      | power | 32, 59, 81, 100% power, 6 min each, with a 6 min recovery after each |
+| Vmax90secPower     | power | 3 min rest, then 90 sec at 100% power                               |
+
+### Compare Python with Matlab
+
+    python CompareToMatlab.py
+
+This runs all ten simulations and compares them with the stored Matlab results. It can take a minute or more. To
+check just one, add its name. To list every value that differs by more than 0.1, add `--verbose`.
+
+`ok` means every value agrees within 0.1. A number instead of `ok` counts the values that do not. Expect numbers on
+the "fluxes" lines of the three sprints (Vmax90secFlux, BoltFlux, Vmax90secPower). The largest difference is about
+1.2 mL/sec, out of a flow of about 1750. The sprints restart the solver every few seconds, and Matlab and SciPy make
+slightly different small errors at each restart.
+
+### What each file does
+
+Files you run, in the `Python` folder:
+
+| File               | Purpose                                                       |
+|--------------------|---------------------------------------------------------------|
+| HydraulicModel.py  | Runs one simulation; prints, graphs or saves the results      |
+| CompareToMatlab.py | Compares the Python results with the stored Matlab results    |
+
+Files those two use. You do not run these, but you can edit them to change the model:
+
+| File           | Purpose                                                                          |
+|----------------|----------------------------------------------------------------------------------|
+| Protocols.py   | The list of simulations: length and intensity of each stage                      |
+| PipeFlows.py   | The equation for the flow through each pipe                                      |
+| Metabolites.py | How fast each tank level changes, given the flows                                |
+| Fluxes.py      | Converts the flows to mL per second for reporting                                |
+| Ode15s.py      | Solves the equations over time with SciPy, in place of Matlab's `ode15s`         |
+| Indices.py     | The position of each tank in the lists of numbers                                |
+
+Other files:
+
+| File or folder                | Purpose                                                           |
+|-------------------------------|-------------------------------------------------------------------|
+| requirements.txt              | The packages that Getting Started installs                        |
+| .vscode/launch.json           | The menu of runs for VS Code                                      |
+| Matlab/Flux, Matlab/Power     | The original Matlab code (.m) and its stored results (.xlsx)      |
+| Matlab/Flux/LoadingFlux.xlsx  | Model parameters for the flux model (column H); Python reads this |
+| Matlab/Power/LoadingPower.xlsx| Model parameters for the power model (column H); Python reads this |
+
+To try different parameters, change column H of a Loading file, save it, and run a simulation again. Keep a copy of
+the original: the comparison with Matlab only makes sense with the original values. Python does not read the starting
+tank levels from these files; `XO` in HydraulicModel.py sets them.
+
+Each entry in Protocols.py names the Matlab script it copies. To run those scripts you need Matlab. Be aware that
+they overwrite the stored results, and that A_ProExFlux3min.m and A_ProExFlux3minNoCHO.m both write to
+ExcelProExFlux3min.xlsx. This repository keeps the second script's results as
+ExcelProExFlux3minNoCHO.xlsx.
+
+
+## 3. Reproducing the manuscript
+
+Figure and table numbers refer to the June 2026 draft.
+
+| Manuscript                 | Simulation                         | Calculation needed afterwards       |
+|----------------------------|------------------------------------|-------------------------------------|
+| Figure 6 (fuel selection)  | ProExFlux6min                      | RQ                                  |
+| Figure 7                   | ProExFlux3min                      | none (use --plot)                   |
+| Table 7                    | ProExFlux3min                      | OxPhos conductance                  |
+| Table 8                    | ProExFlux3min, last row            | fuel power, P_MITO                  |
+| Table 9A, 9B               | ProExFlux3min, ProExFlux3minNoCHO  | P_MITO                              |
+| Figures 12, 13             | Vmax90secFlux                      | differences between tank levels     |
+| Table 11 (power columns)   | Vmax90secFlux                      | P_MITO, P_CK                        |
+| Figures 14, 15             | Vmax90secFlux                      | power; time constants               |
+| Figures 16, 17             | Vmax90secPower                     | power; time constants               |
+| Table 12A, 12B             | KineticsFlux, KineticsPower        | time constants                      |
+
+Calculations, using the printed values (flows in mL/sec, levels in m):
+
+    RQ              = (0.7*Jbox + Jpdh) / (Jbox + Jpdh)
+    P_MITO (W)      = Jva * ATP * 9806 / 1000000
+    P_CK (W)        = Jck * ATP * 9806 / 1000000
+    Fuel power (W)  = Jbox * 8.1 * 9806 / 1000000   for fat
+                      Jpdh * 10  * 9806 / 1000000   for carbohydrate
+
+    Conductance of a pipe (nG) = flow * 1000 / (9806 * (level before the pipe - level after it))
+    OxPhos conductance (nG)    = 1 / (1/(Cbox + Cpdh) + 1/Cetc + 1/Cva)
+
+The authors fitted the time constants (tau) in Excel, in the extra sheets of the stored result workbooks. The Python
+code does not fit them, and another fitting method will give somewhat different values.
+
+We checked the Python results with Python 3.12, using SciPy 1.11.4 with NumPy 1.26.4, and SciPy 1.18.1 with
+NumPy 2.5.5. Other versions may change the last digits.
+
+
+## 4. Troubleshooting
+
+- "python is not recognized", "command not found", or "No module named scipy" (or numpy, openpyxl): the terminal is not
+  using the Python you set up. Follow "Set up your way of running the scripts" in the HowTo. If that does not help:
+  - VS Code: press Ctrl+Shift+P (Cmd+Shift+P on Mac), type "Python: Select Interpreter", and choose the one that
+    mentions `.venv`. Then open a new terminal.
+  - Anaconda: on Windows, make sure you opened Anaconda Prompt, not Command Prompt.
+  - Any option: go to the folder that contains this README and run `python -m pip install -r requirements.txt` again.
+- "py" or "python3" not found: install Python (Getting Started).
+- "ensurepip is not available" (Ubuntu, Debian): run `sudo apt install python3-venv`, then create the environment again.
+- "running scripts is disabled on this system" (Windows): you are using PowerShell. In VS Code, click the arrow beside
+  the + in the terminal panel and choose Command Prompt. Otherwise, open Command Prompt.
+- "the following arguments are required: protocol": add a simulation name to the options (in VS Code or Spyder, see
+  "Set up your way of running the scripts").
+- "can't open file HydraulicModel.py": you are in the wrong folder. Go to the folder that contains this README, then `cd Python`.
+- "Permission denied" when using --csv: close the file in Excel first.
+- No graph window appears: use --csv and draw the graph in Excel.

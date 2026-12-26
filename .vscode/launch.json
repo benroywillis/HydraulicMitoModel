@@ -1,0 +1,57 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run a simulation and show graphs",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/Python/HydraulicModel.py",
+            "args": ["${input:simulation}", "--plot"],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Run a simulation and save results.csv",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/Python/HydraulicModel.py",
+            "args": ["${input:simulation}", "--csv", "${workspaceFolder}/results.csv"],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Compare one simulation with Matlab",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/Python/CompareToMatlab.py",
+            "args": ["${input:simulation}", "--verbose"],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Compare all simulations with Matlab",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/Python/CompareToMatlab.py",
+            "args": [],
+            "console": "integratedTerminal"
+        }
+    ],
+    "inputs": [
+        {
+            "id": "simulation",
+            "type": "pickString",
+            "description": "Choose a simulation (the README describes each one)",
+            "default": "ProExFlux3min",
+            "options": [
+                "ProExFlux3min",
+                "ProExFlux3minNoCHO",
+                "ProExFlux6min",
+                "10stageFlux",
+                "KineticsFlux",
+                "Vmax90secFlux",
+                "BoltFlux",
+                "ProExPower",
+                "KineticsPower",
+                "Vmax90secPower"
+            ]
+        }
+    ]
+}
