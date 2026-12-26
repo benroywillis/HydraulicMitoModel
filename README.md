@@ -9,7 +9,8 @@ that gives nearly the same results with free software. You do not need Matlab to
 1. Getting Started: install Python and SciPy.
 2. HowTo: run simulations.
 3. Reproduce the manuscript.
-4. Troubleshoot.
+4. Known issues.
+5. Troubleshoot.
 
 
 ## 1. Getting Started
@@ -127,6 +128,7 @@ This repository includes a settings file, `.vscode/launch.json`, that sets up th
    - "Run a simulation and save results.csv" (the `--csv` command below)
    - "Compare one simulation with Matlab"
    - "Compare all simulations with Matlab"
+   - "Fit time constants"
 4. Choose Run > Run Without Debugging. If VS Code shows a list of simulations, pick one.
 
 The numbers appear in the terminal panel. VS Code saves results.csv in the folder that contains this README, and
@@ -197,12 +199,19 @@ from it.
     python CompareToMatlab.py
 
 This runs all ten simulations and compares them with the stored Matlab results. It can take a minute or more. To
-check just one, add its name. To list every value that differs by more than 0.1, add `--verbose`.
+check just one, add its name. To list every value that differs by more than 0.1%, add `--verbose`. To accept a
+different percentage, add `--tol` and a number: `--tol 0.5` accepts 0.5%.
 
-`ok` means every value agrees within 0.1. A number instead of `ok` counts the values that do not. Expect numbers on
-the "fluxes" lines of the three sprints (Vmax90secFlux, BoltFlux, Vmax90secPower). The largest difference is about
-1.2 mL/sec, out of a flow of about 1750. The sprints restart the solver every few seconds, and Matlab and SciPy make
-slightly different small errors at each restart.
+`ok` means every value agrees with Matlab within 0.1%. A number instead of `ok` counts the values that do not. Expect
+some numbers on the "fluxes" lines, and on the "course" lines of the three ProExFlux simulations. Known issues explains
+both.
+
+### Fit time constants
+
+    python FitKinetics.py
+
+This fits a time constant (tau) to each response in Figures 14 and 17, Table 12 and Supplemental Data S9, and prints it
+next to the manuscript's value. It takes about 15 seconds. See Known issues for the values that differ.
 
 ### What each file does
 
@@ -212,8 +221,9 @@ Files you run, in the `Python` folder:
 |--------------------|---------------------------------------------------------------|
 | HydraulicModel.py  | Runs one simulation; prints, graphs or saves the results      |
 | CompareToMatlab.py | Compares the Python results with the stored Matlab results    |
+| FitKinetics.py     | Fits time constants to the simulations                        |
 
-Files those two use. You do not run these, but you can edit them to change the model:
+Files those scripts use. You do not run these, but you can edit them to change the model:
 
 | File           | Purpose                                                                          |
 |----------------|----------------------------------------------------------------------------------|
@@ -239,9 +249,7 @@ the original: the comparison with Matlab only makes sense with the original valu
 tank levels from these files; `XO` in HydraulicModel.py sets them.
 
 Each entry in Protocols.py names the Matlab script it copies. To run those scripts you need Matlab. Be aware that
-they overwrite the stored results, and that A_ProExFlux3min.m and A_ProExFlux3minNoCHO.m both write to
-ExcelProExFlux3min.xlsx. This repository keeps the second script's results as
-ExcelProExFlux3minNoCHO.xlsx.
+they overwrite the stored results.
 
 
 ## 3. Reproducing the manuscript
@@ -272,17 +280,62 @@ Calculations, using the printed values (flows in mL/sec, levels in m):
     Conductance of a pipe (nG) = flow * 1000 / (9806 * (level before the pipe - level after it))
     OxPhos conductance (nG)    = 1 / (1/(Cbox + Cpdh) + 1/Cetc + 1/Cva)
 
-The authors fitted the time constants (tau) in Excel, in the extra sheets of the stored result workbooks. The Python
-code does not fit them, and another fitting method will give somewhat different values.
+For the time constants (tau), run FitKinetics.py.
 
 We checked the Python results with Python 3.12, using SciPy 1.11.4 with NumPy 1.26.4, and SciPy 1.18.1 with
 NumPy 2.5.5. Other versions may change the last digits.
 
 
-## 4. Troubleshooting
+## 4. Known issues
+
+### Differences between Python and Matlab
+
+The tank levels at the end of each stage, and every flow except Jck, agree within 0.1%. These differences remain:
+
+- **Jck near zero.** The creatine kinase flow is a very large conductance times a very small difference in level, and it
+  falls almost to zero once exercise is steady. Tiny solver differences therefore become large percentages. 43 Jck
+  values differ by more than 0.1%, but none by more than 0.09 mL/sec. The largest percentages are 99% (KineticsPower at
+  720 sec, 0.011 mL/sec) and 11% (ProExFlux6min at 1440 sec, less than 0.000001 mL/sec).
+- **Sprints.** Vmax90secFlux, BoltFlux and Vmax90secPower restart the solver every few seconds. Matlab and SciPy make
+  slightly different errors at each restart, so flows differ by up to 1.2 mL/sec, which is less than 0.1% of the flow.
+- **Solver versions.** A different SciPy version can change the sprint flows by about 0.1 mL/sec.
+
+### Stored Matlab results
+
+- **Time labels in the ProExFlux workbooks.** Column A of these three workbooks does not belong to the tank levels beside
+  it. Both 3 min workbooks contain the first 602 time labels of the 6 min workbook, exactly, and end at 900.14 sec in a
+  900 sec simulation. The 6 min labels are also up to 0.5 sec off. The Matlab scripts wrote the times and the levels to
+  different files. The scripts now write both to the same workbook, but the stored labels stay wrong until someone runs
+  the scripts again in Matlab. The levels themselves are correct.
+- **Jck at 180 sec in ExcelVmax90secPower.xlsx.** This cell holds the starting value of a curve fit (817), not solver
+  output, and Jatp beside it includes that value. CompareToMatlab.py skips both.
+- **E_ExcelDataPower_old.xlsx.** An earlier version of the power model script produced these results. Nothing uses them.
+- **ExcelProExFlux.xlsx.** This holds only time labels from an earlier run. Nothing uses it now.
+
+### Time constants
+
+The authors used Excel's Solver to minimize the sum of squared errors between each simulation and a first-order
+exponential. FitKinetics.py does the same with SciPy. Given the same data, it matches Solver to at least 5 digits
+wherever the workbook's fit is up to date. Some manuscript values differ because nobody ran Solver again after the data
+changed:
+
+| Fit                            | Manuscript | Python | Reason                                                        |
+|--------------------------------|------------|--------|---------------------------------------------------------------|
+| Vmax90secFlux, DGATP           | 16.5       | 14.9   | The sheet repeats the Jck tau instead of its own best fit     |
+| Vmax90secFlux, Jck             | 16.5       | 18.1   | The sheet uses typed-in data that do not match the simulation |
+| Vmax90secPower, Jck            | 26.9       | 29.3   | Fitted to an earlier run                                      |
+| Vmax90secPower, Jbox           | 10.4       | 12.3   | Fitted to an earlier run                                      |
+| Vmax90secPower, Jpdh           | 52.2       | 64.6   | Fitted to an earlier run                                      |
+| KineticsFlux, first recovery   | 29.7       | 30.8   | The sheet's tau is not the best fit to its own data           |
+
+The earlier run used resting conductances during the rest period. The current Vmax90secPower.m uses exercise
+conductances throughout.
+
+
+## 5. Troubleshooting
 
 - "python is not recognized", "command not found", or "No module named scipy" (or numpy, openpyxl): the terminal is not
-  using the Python you set up. Follow "Set up your way of running the scripts" in the HowTo. If that does not help:
+  using the Python you set up. Follow "Set up script executions" in the HowTo. If that does not help:
   - VS Code: press Ctrl+Shift+P (Cmd+Shift+P on Mac), type "Python: Select Interpreter", and choose the one that
     mentions `.venv`. Then open a new terminal.
   - Anaconda: on Windows, make sure you opened Anaconda Prompt, not Command Prompt.
@@ -292,7 +345,7 @@ NumPy 2.5.5. Other versions may change the last digits.
 - "running scripts is disabled on this system" (Windows): you are using PowerShell. In VS Code, click the arrow beside
   the + in the terminal panel and choose Command Prompt. Otherwise, open Command Prompt.
 - "the following arguments are required: protocol": add a simulation name to the options (in VS Code or Spyder, see
-  "Set up your way of running the scripts").
+  "Set up script executions").
 - "can't open file HydraulicModel.py": you are in the wrong folder. Go to the folder that contains this README, then `cd Python`.
 - "Permission denied" when using --csv: close the file in Excel first.
 - No graph window appears: use --csv and draw the graph in Excel.

@@ -157,7 +157,7 @@ J_continuous = [J1_continuous' J2_continuous' J3_continuous' J4_continuous' J5_c
 
 tt1=t';
 y=tt1(1:30:end,1);
-xlswrite('ExcelProExFlux.xlsx',y,1,'A3:A1204');
+xlswrite('ExcelProExFlux6min.xlsx',y,1,'A3:A1204');
 
 variables=x(1:30:end,[3 4 5 6]);  %variables=x(1:200:end,[25 35 36 62 92]); %this is the full list of variables if wanted and expand Column letters accordingly e.g., 'B3:C410' for one additional variable
 xlswrite('ExcelProExFlux6min.xlsx',variables,1,'B3:E1204');

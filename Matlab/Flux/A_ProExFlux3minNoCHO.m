@@ -1,7 +1,7 @@
 
 %Hydraulic model simulator includes 2 fuel sources, 6 tanks (fat, cho, Gr,
 %Gh, ATP, PCR)
-%Excel downloads from this file in ExcelProExFlux3min
+%Excel downloads from this file in ExcelProExFlux3minNoCHO
 
 clear; close all;
 global iFAT iCHO iNADH iPMF iATP iPCR
@@ -160,10 +160,10 @@ J_continuous = [J1_continuous' J2_continuous' J3_continuous' J4_continuous' J5_c
 
 tt1=t';
 y=tt1(1:30:end,1);
-xlswrite('ExcelProExFlux.xlsx',y,1,'A3:A604');
+xlswrite('ExcelProExFlux3minNoCHO.xlsx',y,1,'A3:A604');
 
 variables=x(1:30:end,[3 4 5 6]);  %variables=x(1:200:end,[25 35 36 62 92]); %this is the full list of variables if wanted and expand Column letters accordingly e.g., 'B3:C410' for one additional variable
-xlswrite('ExcelProExFlux3min.xlsx',variables,1,'B3:E604');
+xlswrite('ExcelProExFlux3minNoCHO.xlsx',variables,1,'B3:E604');
 
 %Plotting
 Xatp = param(10);
@@ -432,8 +432,8 @@ set(gca,'xlim',[5 8.5],'ylim',[0 50]);
 % dump flow and tank H2O ht values
 
 Jarray = [J1; J2; J3; J4; J5]; % number of incubation periods is number of entries to append
-xlswrite('ExcelProExFlux3min.xlsx', Jarray, 'Sheet1','L5:S9');
+xlswrite('ExcelProExFlux3minNoCHO.xlsx', Jarray, 'Sheet1','L5:S9');
 
 Tankarray = [x1(end,:); x2(end,:); x3(end,:); x4(end,:); x5(end,:); ];
-xlswrite('ExcelProExFlux3min.xlsx', Tankarray, 'Sheet1','L13:Q17');
+xlswrite('ExcelProExFlux3minNoCHO.xlsx', Tankarray, 'Sheet1','L13:Q17');
 

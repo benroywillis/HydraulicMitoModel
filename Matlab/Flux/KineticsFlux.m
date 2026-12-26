@@ -499,5 +499,5 @@ set(gca,'ylim',[0 1210]);
 Jarray = [J1; J2; J3; J4; J5; J6; J7; J8; J9; J10; ]; % number of incubation periods is number of entries to append
 xlswrite('ExcelKINFlux.xlsx', Jarray, 'Sheet1','X4:AE13');
 
-Tankarray = [x1(end,:); x2(end,:); x3(end,:); x4(end,:); x5(end,:); ];
-xlswrite('ExcelProExFlux3min.xlsx', Tankarray, 'Sheet1','X16:AE25');
+Tankarray = [x1(end,:); x2(end,:); x3(end,:); x4(end,:); x5(end,:); x6(end,:); x7(end,:); x8(end,:); x9(end,:); x10(end,:);];
+xlswrite('ExcelKINFlux.xlsx', Tankarray, 'Sheet1','AG4:AL13');

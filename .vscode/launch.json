@@ -32,6 +32,14 @@
             "program": "${workspaceFolder}/Python/CompareToMatlab.py",
             "args": [],
             "console": "integratedTerminal"
+        },
+        {
+            "name": "Fit time constants",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/Python/FitKinetics.py",
+            "args": [],
+            "console": "integratedTerminal"
         }
     ],
     "inputs": [
