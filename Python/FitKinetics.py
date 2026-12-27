@@ -9,6 +9,9 @@ simulation and a first-order response,
 
 by changing tau and, on some sheets, J0 or Jss. least_squares minimizes the same
 sum. Which values are fixed and which are fitted follows each Excel sheet.
+
+A second table compares the start of exercise (ON) with recovery (OFF), for
+Supplemental Data S9c. No Excel sheet holds an up-to-date version of it.
 """
 from concurrent.futures import ProcessPoolExecutor
 
@@ -53,13 +56,29 @@ def on_response(r, quantity):
     return t, r.J_end[:, FLUX_NAMES.index(quantity)]
 
 
-def pcr_recovery(r, start):
-    """PCR level over a 360 sec recovery, at every 30th solver step as Matlab exports it."""
+def pcr_level(r, start):
+    """PCR level over the 360 sec after `start`, at every 30th solver step as Matlab exports it."""
     pcr = TANK_NAMES.index("PCR")
     t, y = r.t[::30], r.x[::30, pcr]
     use = (t > start) & (t < start + 360)
     y0 = r.x_end[np.flatnonzero(r.t_end == start)[0], pcr]
     return np.r_[0, t[use] - start], np.r_[y0, y[use]]
+
+
+def ck_flux(r, start):
+    """Jck over the same steps, without the first second, when it is still rising to its peak."""
+    t, y = r.t[::30], r.J[::30, FLUX_NAMES.index("Jck")]
+    use = (t >= start + 1) & (t < start + 360)
+    return t[use] - start, y[use]
+
+
+def fit_pcr_level(r, start):
+    t, y = pcr_level(r, start)
+    return fit(t, y, y[0], y[-2])  # the sheets take the next-to-last row as the steady state
+
+
+def fit_ck_flux(r, start):
+    return fit(*ck_flux(r, start), FREE, 0)
 
 
 # protocol, quantity, J0, Jss, manuscript tau. "first" is the resting value,
@@ -83,12 +102,14 @@ RECOVERIES = [
 ]
 
 
-def fit_all():
-    """Yield (protocol, label, j0, jss, tau, R2, manuscript tau)."""
+def run_all():
     names = ["Vmax90secFlux", "Vmax90secPower", "KineticsFlux", "KineticsPower"]
     with ProcessPoolExecutor() as pool:
-        runs = dict(zip(names, pool.map(simulate, names)))
+        return dict(zip(names, pool.map(simulate, names)))
 
+
+def fit_all(runs):
+    """Yield (protocol, label, j0, jss, tau, R2, manuscript tau)."""
     for name, quantity, j0, jss, published in ON_RESPONSES:
         t, y = on_response(runs[name], quantity)
         j0 = y[0] if j0 == "first" else j0
@@ -99,15 +120,28 @@ def fit_all():
 
     for name, published in RECOVERIES:
         for i, tau in enumerate(published):
-            t, y = pcr_recovery(runs[name], 720*(i + 1))
-            # The sheets take the next-to-last row as the steady state.
-            yield (name, f"PCR rec. {i + 1}", *fit(t, y, y[0], y[-2]), tau)
+            yield (name, f"PCR rec. {i + 1}", *fit_pcr_level(runs[name], 720*(i + 1)), tau)
+
+
+def on_vs_off(runs):
+    """Yield (protocol, exercise stage, quantity, ON tau, OFF tau) for Supplemental Data S9c."""
+    for name, _ in RECOVERIES:
+        for quantity, fitter in (("PCR level", fit_pcr_level), ("Jck", fit_ck_flux)):
+            for i in range(4):
+                on, off = (fitter(runs[name], start)[2] for start in (720*i + 360, 720*i + 720))
+                yield name, i + 1, quantity, on, off
 
 
 def main():
+    runs = run_all()
     print(f"{'simulation':16}{'fit':12}{'J0':>10}{'Jss':>10}{'R2':>8}{'tau (sec)':>11}{'manuscript':>12}")
-    for name, label, j0, jss, tau, r2, published in fit_all():
+    for name, label, j0, jss, tau, r2, published in fit_all(runs):
         print(f"{name:16}{label:12}{j0:10.4g}{jss:10.4g}{r2:8.3f}{tau:11.1f}{published:12.1f}")
+
+    print("\nS9c: start of exercise (ON) and recovery (OFF), tau in sec")
+    print(f"{'simulation':16}{'quantity':12}{'stage':>6}{'ON':>8}{'OFF':>8}{'ON/OFF':>8}")
+    for name, stage, quantity, on, off in on_vs_off(runs):
+        print(f"{name:16}{quantity:12}{stage:6}{on:8.1f}{off:8.1f}{on/off:8.2f}")
 
 
 if __name__ == "__main__":

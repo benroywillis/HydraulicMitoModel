@@ -61,9 +61,9 @@ Po = param(13); % Constant energy-insensitive rate of ATP breakdown
 R = 1; %this denotes resting condition
 Ex = 2; %this denotes exercising condition (Ca2+ activation)
 
-param(2) = Ex*Cpdh;
-param(3) = Ex*Cetc;
-param(4) = Ex*Cva;
+param(2) = R*Cpdh;
+param(3) = R*Cetc;
+param(4) = R*Cva;
 
 B = 0.04; %Initial Po
 SS = 1.0; %steady state Po

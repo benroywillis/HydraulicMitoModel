@@ -206,15 +206,16 @@ check just one, add its name. To list every value that differs by more than 0.1%
 different percentage, add `--tol` and a number: `--tol 0.5` accepts 0.5%.
 
 `ok` means every value agrees with Matlab within 0.1%. A number instead of `ok` counts the values that do not. Expect
-some numbers on the "fluxes" lines, and on the "course" lines of the three ProExFlux simulations. Known issues explains
-both.
+some numbers on the "fluxes" lines, on the "course" lines of the three ProExFlux simulations, and on every
+Vmax90secPower line. Known issues explains all three.
 
 ### Fit time constants
 
     python FitKinetics.py
 
 This fits a time constant (tau) to each response in Figures 14 and 17, Table 12 and Supplemental Data S9, and prints it
-next to the manuscript's value. It takes about 15 seconds. See Known issues for the values that differ.
+next to the manuscript's value. A second table compares the start of exercise (ON) with recovery (OFF) for Supplemental
+Data S9c. It takes about 15 seconds. See Known issues for the values that differ.
 
 ### What each file does
 
@@ -271,6 +272,7 @@ Figure and table numbers refer to the June 2026 draft.
 | Figures 14, 15             | Vmax90secFlux                      | power; time constants               |
 | Figures 16, 17             | Vmax90secPower                     | power; time constants               |
 | Table 12A, 12B             | KineticsFlux, KineticsPower        | time constants                      |
+| Supplemental Data S9c      | KineticsFlux, KineticsPower        | time constants, ON and OFF          |
 
 Calculations, using the printed values (flows in mL/sec, levels in m):
 
@@ -293,7 +295,8 @@ NumPy 2.5.5. Other versions may change the last digits.
 
 ### Differences between Python and Matlab
 
-The tank levels at the end of each stage, and every flow except Jck, agree within 0.1%. These differences remain:
+Except for Vmax90secPower, whose stored results are out of date (see below), the tank levels at the end of each stage,
+and every flow except Jck, agree within 0.1%. These differences remain:
 
 - **Jck near zero.** The creatine kinase flow is a very large conductance times a very small difference in level, and it
   falls almost to zero once exercise is steady. Tiny solver differences therefore become large percentages. 43 Jck
@@ -305,6 +308,9 @@ The tank levels at the end of each stage, and every flow except Jck, agree withi
 
 ### Stored Matlab results
 
+- **TODO: ExcelVmax90secPower.xlsx is out of date.** Vmax90secPower.m used exercise conductances during the rest period. It now
+  uses resting conductances, like Vmax90secFlux.m, and so does the Python version. The workbook still holds results from
+  before this change, so CompareToMatlab.py reports differences until someone runs Vmax90secPower.m again in Matlab.
 - **Time labels in the ProExFlux workbooks.** Column A of these three workbooks does not belong to the tank levels beside
   it. Both 3 min workbooks contain the first 602 time labels of the 6 min workbook, exactly, and end at 900.14 sec in a
   900 sec simulation. The 6 min labels are also up to 0.5 sec off. The Matlab scripts wrote the times and the levels to
@@ -319,20 +325,21 @@ The tank levels at the end of each stage, and every flow except Jck, agree withi
 
 The authors used Excel's Solver to minimize the sum of squared errors between each simulation and a first-order
 exponential. FitKinetics.py does the same with SciPy. Given the same data, it matches Solver to at least 5 digits
-wherever the workbook's fit is up to date. Some manuscript values differ because nobody ran Solver again after the data
-changed:
+wherever the workbook's fit is up to date. These manuscript values differ:
 
 | Fit                            | Manuscript | Python | Reason                                                        |
 |--------------------------------|------------|--------|---------------------------------------------------------------|
 | Vmax90secFlux, DGATP           | 16.5       | 14.9   | The sheet repeats the Jck tau instead of its own best fit     |
 | Vmax90secFlux, Jck             | 16.5       | 18.1   | The sheet uses typed-in data that do not match the simulation |
-| Vmax90secPower, Jck            | 26.9       | 29.3   | Fitted to an earlier run                                      |
-| Vmax90secPower, Jbox           | 10.4       | 12.3   | Fitted to an earlier run                                      |
-| Vmax90secPower, Jpdh           | 52.2       | 64.6   | Fitted to an earlier run                                      |
+| Vmax90secPower, Jva            | 29.4       | 27.0   | Fitted to a run with exercise conductances at rest            |
+| Vmax90secPower, DGATP          | 22.0       | 21.6   | Fitted to a run with exercise conductances at rest            |
 | KineticsFlux, first recovery   | 29.7       | 30.8   | The sheet's tau is not the best fit to its own data           |
 
-The earlier run used resting conductances during the rest period. The current Vmax90secPower.m uses exercise
-conductances throughout.
+**ON and OFF (Supplemental Data S9c).** The comparison depends on what is fitted. Fits to the creatine kinase flow (Jck)
+agree with S9c: ON and OFF are similar in the flux model, and ON is slower in the power model, except after the mildest
+stage, where they are equal. Fits to the PCR level, as in Table 12, give a faster ON than OFF in both models. The two
+disagree because the responses are not exactly exponential: recovery has a slow tail, which affects the level more than
+the flow. Do not compare a tau from one with a tau from the other.
 
 
 ## 5. Troubleshooting

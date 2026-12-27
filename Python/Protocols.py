@@ -49,5 +49,5 @@ PROTOCOLS = {
     "KineticsPower": Protocol(
         "Power/Kinetics_Power.m", "power", on_off(0.04, [0.32, 0.59, 0.81, 1.0])),
     "Vmax90secPower": Protocol(
-        "Power/Vmax90secPower.m", "power", [(180, EX, 0.04)] + [(s, EX, 1.0) for s in SPRINT_90]),
+        "Power/Vmax90secPower.m", "power", [(180, REST, 0.04)] + [(s, EX, 1.0) for s in SPRINT_90]),
 }
