@@ -159,7 +159,7 @@ After a few seconds this prints one row for the end of each exercise stage. The 
 example leaves out some columns):
 
         t      NADH       PMF       ATP       PCR      Jbox      Jpdh       Jva
- 900.0000    7.3812    6.6151    5.3020    5.3020  310.1579  891.7317 1199.9999
+        900.0000    7.3812    6.6151    5.3020    5.3020  310.1579  891.7317 1199.9999
 
 - `t` is time in seconds.
 - `FAT`, `CHO`, `NADH`, `PMF`, `ATP` and `PCR` are water levels in the tanks, in meters.
