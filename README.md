@@ -132,6 +132,7 @@ This repository includes a settings file, `.vscode/launch.json`, that sets up th
    - "Compare one simulation with Matlab"
    - "Compare all simulations with Matlab"
    - "Fit time constants"
+   - "Reproduce the manuscript"
 4. Choose Run > Run Without Debugging. If VS Code shows a list of simulations, pick one.
 
 The numbers appear in the terminal panel. VS Code saves results.csv in the folder that contains this README, and
@@ -189,6 +190,7 @@ from it.
 | ProExFlux3min      | flux  | Rest, then 25, 50, 75, 100% effort, 3 min each                      |
 | ProExFlux3minNoCHO | flux  | The same, with no carbohydrate available                            |
 | ProExFlux6min      | flux  | Rest, then 25, 65, 85, 100% effort, 6 min each                      |
+| S8bFlux            | flux  | Rest, then 25, 50, 75, 100% effort, 6 min each, no carbohydrate, faster fat use at each stage |
 | 10stageFlux        | flux  | 25, 65, 85, 100% effort, 6 min each, with a 6 min recovery after each |
 | KineticsFlux       | flux  | 25, 50, 75, 100% effort, 6 min each, with a 6 min recovery after each |
 | Vmax90secFlux      | flux  | 3 min rest, then 90 sec at 100% effort                              |
@@ -201,7 +203,7 @@ from it.
 
     python CompareToMatlab.py
 
-This runs all ten simulations and compares them with the stored Matlab results. It can take a minute or more. To
+This runs the ten simulations that have stored Matlab results (all but S8bFlux) and compares them with the stored Matlab results. It can take a minute or more. To
 check just one, add its name. To list every value that differs by more than 0.1%, add `--verbose`. To accept a
 different percentage, add `--tol` and a number: `--tol 0.5` accepts 0.5%.
 
@@ -226,6 +228,7 @@ Files you run, in the `Python` folder:
 | HydraulicModel.py  | Runs one simulation; prints, graphs or saves the results      |
 | CompareToMatlab.py | Compares the Python results with the stored Matlab results    |
 | FitKinetics.py     | Fits time constants to the simulations                        |
+| Reproduce.py       | Makes the manuscript's figures and tables, and checks its numbers |
 
 Files those scripts use. You do not run these, but you can edit them to change the model:
 
@@ -245,6 +248,10 @@ Other files:
 | requirements.txt              | The packages that Getting Started installs                        |
 | .vscode/launch.json           | The menu of runs for VS Code                                      |
 | Matlab/Flux, Matlab/Power     | The original Matlab code (.m) and its stored results (.xlsx)      |
+| Matlab/Reproduce.m            | Does the same as Reproduce.py, from the Matlab code               |
+| Matlab/NoExcel, Matlab/Octave | Let Reproduce.m run without Excel, and in Octave                  |
+| ManuscriptValues.csv          | The numbers printed in the manuscript, which both scripts check   |
+| results                       | What the two scripts write; safe to delete                        |
 | Matlab/Flux/LoadingFlux.xlsx  | Model parameters for the flux model (column H); Python reads this |
 | Matlab/Power/LoadingPower.xlsx| Model parameters for the power model (column H); Python reads this |
 
@@ -252,13 +259,38 @@ To try different parameters, change column H of a Loading file, save it, and run
 the original: the comparison with Matlab only makes sense with the original values. Python does not read the starting
 tank levels from these files; `XO` in HydraulicModel.py sets them.
 
-Each entry in Protocols.py names the Matlab script it copies. To run those scripts you need Matlab. Be aware that
-they overwrite the stored results.
+Each entry in Protocols.py names the Matlab script it copies. Running one of those scripts by itself needs Matlab
+and Excel, and overwrites the stored results. Reproduce.m (below) needs neither and leaves them alone.
 
 
 ## 3. Reproducing the manuscript
 
 Figure and table numbers refer to the June 2026 draft.
+
+One command makes every figure and table that comes from the model. In Python (about 30 seconds):
+
+    cd Python
+    python Reproduce.py
+
+From the Matlab code (about 2 minutes), in Matlab or in GNU Octave, a free program that runs Matlab code
+(https://octave.org/download):
+
+    cd Matlab
+    Reproduce
+
+Neither needs Excel, and neither changes the stored workbooks. They write to `results/python` and `results/matlab`:
+
+- the figures (.png) and tables (.csv);
+- `Checks.csv`: each number the manuscript prints, beside the model's. "match" means they agree to the printed digits,
+  "last digit" means the last digit is off by one, and "DIFFERS" means more than that;
+- `workbooks` (Matlab only): what each script would have written to its Excel workbook, as .csv files.
+
+Both print a summary and list the numbers that differ. When the manuscript changes, update ManuscriptValues.csv.
+
+The scripts do not cover the parts that are not simulation results: Figure 1, Tables 1-6, and Supplemental Data S1, S2, S3a
+and S8c. They redraw the data, not the manuscript's exact artwork.
+
+The table below lists the simulation behind each item.
 
 | Manuscript                 | Simulation                         | Calculation needed afterwards       |
 |----------------------------|------------------------------------|-------------------------------------|
@@ -268,10 +300,14 @@ Figure and table numbers refer to the June 2026 draft.
 | Table 8                    | ProExFlux3min, last row            | fuel power, P_MITO                  |
 | Table 9A, 9B               | ProExFlux3min, ProExFlux3minNoCHO  | P_MITO                              |
 | Figures 12, 13             | Vmax90secFlux                      | differences between tank levels     |
-| Table 11 (power columns)   | Vmax90secFlux                      | P_MITO, P_CK                        |
+| Table 11                   | Vmax90secFlux                      | P_MITO, P_CK, efficiency            |
 | Figures 14, 15             | Vmax90secFlux                      | power; time constants               |
 | Figures 16, 17             | Vmax90secPower                     | power; time constants               |
 | Table 12A, 12B             | KineticsFlux, KineticsPower        | time constants                      |
+| Supplemental Data S6       | ProExFlux6min                      | none                                |
+| Supplemental Data S7       | ProExFlux3min, last row            | fuel power, P_MITO, efficiency      |
+| Supplemental Data S8b      | S8bFlux                            | P_MITO                              |
+| Supplemental Data S9a, S9b | Vmax90secFlux, Vmax90secPower      | time constants                      |
 | Supplemental Data S9c      | KineticsFlux, KineticsPower        | time constants, ON and OFF          |
 
 Calculations, using the printed values (flows in mL/sec, levels in m):
@@ -281,6 +317,8 @@ Calculations, using the printed values (flows in mL/sec, levels in m):
     P_CK (W)        = Jck * ATP * 9806 / 1000000
     Fuel power (W)  = Jbox * 8.1 * 9806 / 1000000   for fat
                       Jpdh * 10  * 9806 / 1000000   for carbohydrate
+
+    Efficiency      = power reaching the ATP tank / (that power + power lost in the drop to the ATP tank)
 
     Conductance of a pipe (nG) = flow * 1000 / (9806 * (level before the pipe - level after it))
     OxPhos conductance (nG)    = 1 / (1/(Cbox + Cpdh) + 1/Cetc + 1/Cva)
@@ -320,6 +358,16 @@ and every flow except Jck, agree within 0.1%. These differences remain:
   output, and Jatp beside it includes that value. CompareToMatlab.py skips both.
 - **E_ExcelDataPower_old.xlsx.** An earlier version of the power model script produced these results. Nothing uses them.
 - **ExcelProExFlux.xlsx.** This holds only time labels from an earlier run. Nothing uses it now.
+
+### Manuscript numbers that differ
+
+Reproduce.py lists every one. Apart from the time constants in the next section and the values that follow from them:
+
+- **S9c, peak Jck.** All 16 peaks differ, by 0.4 to 11%. We do not know which run they came from. The peak lasts only
+  moments, so it also depends on the solver's time steps: Python and Octave differ from each other by up to 1.3%.
+- **S8b, Jbox at 50, 75 and 100%.** Printed as 600, 899 and 1199; the model gives 602, 901 and 1201.
+- **Table 8, CHO flow.** Printed as 890; the model gives 892, as in Table 9A.
+- **Table 12, PCr0.** Three values differ by 0.0002 to 0.0012 m.
 
 ### Time constants
 
