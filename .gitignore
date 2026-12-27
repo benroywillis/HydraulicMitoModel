@@ -6,3 +6,5 @@
 __pycache__
 # python virtual environment (see README).
 .venv/
+# output of the Reproduce scripts.
+results/

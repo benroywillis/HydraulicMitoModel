@@ -8,46 +8,42 @@ function Reproduce()
 % next to the Matlab and Python folders:
 %   *.png       the figures
 %   *.csv       the tables, with more digits than the manuscript prints
-%   Checks.csv  every number the manuscript prints, beside the model's
-%   workbooks   what each script would have written to its Excel workbook
+%   workbooks   copies of the Flux and Power folders, where the scripts run, so
+%               they update these copies and not the stored workbooks
 %
-% Works in Matlab and in GNU Octave (free), on any system, without Excel or
-% toolboxes. The stored workbooks are not changed: the NoExcel folder replaces
-% xlsread and xlswrite while this runs.
+% Needs no toolboxes. Python/Reproduce.py does the same from the Python version,
+% so keep the names of tables, rows and columns alike.
 %
-% The manuscript's numbers are in ManuscriptValues.csv. Python/Reproduce.py does
-% the same from the Python version, so keep the names of tables, rows and
-% columns alike.
+% If the main folder has a file ManuscriptValues.csv, with the numbers printed in
+% the manuscript (element,row,column,value), this also writes Checks.csv, which
+% puts each of them beside the model's.
 
 here = fileparts(mfilename('fullpath'));
 root = fileparts(here);
 out = fullfile(root, 'results', 'matlab');
 make_folder(fullfile(root, 'results'));
 make_folder(out);
-make_folder(fullfile(out, 'workbooks'));
+work = fullfile(out, 'workbooks');
+make_folder(work);
+copyfile(fullfile(here, 'Flux'), fullfile(work, 'Flux'), 'f');
+copyfile(fullfile(here, 'Power'), fullfile(work, 'Power'), 'f');
 
+old_folder = pwd;
 old_path = path;
 old_visible = get(0, 'DefaultFigureVisible');
-old_warnings = warning;
-restore = onCleanup(@() put_back(old_path, old_visible, old_warnings, pwd));
-warning('off', 'all');   % both programs warn that NoExcel hides xlsread and xlswrite
-addpath(fullfile(here, 'NoExcel'));
-if exist('OCTAVE_VERSION', 'builtin')
-    addpath(fullfile(here, 'Octave'));
-end
-setenv('HYDRAULIC_WORKBOOK_FOLDER', fullfile(out, 'workbooks'));
+restore = onCleanup(@() put_back(old_path, old_visible, old_folder));
 set(0, 'DefaultFigureVisible', 'off');
 
 %% Run the scripts. The last column is the length of each stage (sec).
 sprint = [180 1 1.5 2.5 5 5 5 10 30 30];
-runs.pro    = run_script(here, 'Flux',  'A_ProExFlux3min',      180*ones(1,5));
-runs.no_cho = run_script(here, 'Flux',  'A_ProExFlux3minNoCHO', 180*ones(1,5));
-runs.helge  = run_script(here, 'Flux',  'A_ProExFlux6min',      360*ones(1,5));
-runs.s8b    = run_script(here, 'Flux',  'S8bFlux',              360*ones(1,5));
-runs.flux   = run_script(here, 'Flux',  'Vmax90secFlux',        sprint);
-runs.power  = run_script(here, 'Power', 'Vmax90secPower',       sprint);
-runs.kin_flux  = run_script(here, 'Flux',  'KineticsFlux',      360*ones(1,10));
-runs.kin_power = run_script(here, 'Power', 'Kinetics_Power',    360*ones(1,10));
+runs.pro    = run_script(work, 'Flux',  'A_ProExFlux3min',      180*ones(1,5));
+runs.no_cho = run_script(work, 'Flux',  'A_ProExFlux3minNoCHO', 180*ones(1,5));
+runs.helge  = run_script(work, 'Flux',  'A_ProExFlux6min',      360*ones(1,5));
+runs.s8b    = run_script(work, 'Flux',  'S8bFlux',              360*ones(1,5));
+runs.flux   = run_script(work, 'Flux',  'Vmax90secFlux',        sprint);
+runs.power  = run_script(work, 'Power', 'Vmax90secPower',       sprint);
+runs.kin_flux  = run_script(work, 'Flux',  'KineticsFlux',      360*ones(1,10));
+runs.kin_power = run_script(work, 'Power', 'Kinetics_Power',    360*ones(1,10));
 
 %% Fits: which values are fixed and which are fitted follows each Excel sheet.
 % NaN marks a value for the fit to find.
@@ -71,18 +67,21 @@ for i = 1:numel(tables)
     write_table(fullfile(out, [strrep(tables{i}.name, ' ', '') '.csv']), tables{i});
 end
 make_figures(out, runs, fits);
-check(fullfile(root, 'ManuscriptValues.csv'), fullfile(out, 'Checks.csv'), tables);
-fprintf('\nFigures, tables and Checks.csv are in %s\n', out);
+values_file = fullfile(root, 'ManuscriptValues.csv');
+if exist(values_file, 'file')
+    check(values_file, fullfile(out, 'Checks.csv'), tables);
+end
+fprintf('\nThe results are in %s\n', out);
 end
 
 
 %% ------------------------------------------------------------- running scripts
 
-function r = run_script(here, folder, name, durations)
-% Run one of the original scripts and keep its results.
+function r = run_script(work, folder, name, durations)
+% Run the copy of one of the original scripts and keep its results.
 fprintf('Running %s...\n', name);
-addpath(fullfile(here, folder));
-cd(fullfile(here, folder));
+addpath(fullfile(work, folder));
+cd(fullfile(work, folder));
 [t, x, J, r.J_end] = script_results(name);
 close all;
 r.t = t(:);
@@ -102,11 +101,10 @@ t = []; x = []; J_continuous = []; Jarray = [];
 evalc(name);   % evalc hides the timing messages
 end
 
-function put_back(old_path, old_visible, old_warnings, old_folder)
+function put_back(old_path, old_visible, old_folder)
 cd(old_folder);
 path(old_path);
 set(0, 'DefaultFigureVisible', old_visible);
-warning(old_warnings);
 end
 
 function make_folder(name)
@@ -321,9 +319,6 @@ styles.ck    = {'Color', [0.10 0.10 0.10], 'LineWidth', 1.5, 'LineStyle', '--'};
 
 rows = ceil(numel(panels)/columns);
 fig = figure('Visible', 'off', 'PaperUnits', 'inches', 'PaperPosition', [0 0 3.3*columns 2.9*rows]);
-if exist('OCTAVE_VERSION', 'builtin') && any(strcmp(available_graphics_toolkits(), 'gnuplot'))
-    graphics_toolkit(fig, 'gnuplot');   % Octave's others cannot always print a hidden figure
-end
 for i = 1:numel(panels)
     p = panels{i};
     column = mod(i - 1, columns);
@@ -353,8 +348,7 @@ close(fig);
 end
 
 function draw_key(ax, p, styles)
-% Draw the key by hand, because Octave leaves legends out of some printed figures.
-% p.key is the position of its first line, as a fraction of the axes.
+% Draw the key inside the axes. p.key is the position of its first line, as a fraction of the axes.
 xl = xlim(ax);
 xlim(ax, xl);
 for s = 1:4:numel(p.series)

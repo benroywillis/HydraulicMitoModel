@@ -228,7 +228,7 @@ Files you run, in the `Python` folder:
 | HydraulicModel.py  | Runs one simulation; prints, graphs or saves the results      |
 | CompareToMatlab.py | Compares the Python results with the stored Matlab results    |
 | FitKinetics.py     | Fits time constants to the simulations                        |
-| Reproduce.py       | Makes the manuscript's figures and tables, and checks its numbers |
+| Reproduce.py       | Makes the manuscript's figures and tables                     |
 
 Files those scripts use. You do not run these, but you can edit them to change the model:
 
@@ -249,9 +249,7 @@ Other files:
 | .vscode/launch.json           | The menu of runs for VS Code                                      |
 | Matlab/Flux, Matlab/Power     | The original Matlab code (.m) and its stored results (.xlsx)      |
 | Matlab/Reproduce.m            | Does the same as Reproduce.py, from the Matlab code               |
-| Matlab/NoExcel, Matlab/Octave | Let Reproduce.m run without Excel, and in Octave                  |
-| ManuscriptValues.csv          | The numbers printed in the manuscript, which both scripts check   |
-| results                       | What the two scripts write; safe to delete                        |
+| results                       | What the two Reproduce scripts write; safe to delete              |
 | Matlab/Flux/LoadingFlux.xlsx  | Model parameters for the flux model (column H); Python reads this |
 | Matlab/Power/LoadingPower.xlsx| Model parameters for the power model (column H); Python reads this |
 
@@ -259,8 +257,8 @@ To try different parameters, change column H of a Loading file, save it, and run
 the original: the comparison with Matlab only makes sense with the original values. Python does not read the starting
 tank levels from these files; `XO` in HydraulicModel.py sets them.
 
-Each entry in Protocols.py names the Matlab script it copies. Running one of those scripts by itself needs Matlab
-and Excel, and overwrites the stored results. Reproduce.m (below) needs neither and leaves them alone.
+Each entry in Protocols.py names the Matlab script it copies. To run those scripts you need Matlab. Run
+by itself, a script overwrites its stored results. Reproduce.m (below) runs copies and leaves them alone.
 
 
 ## 3. Reproducing the manuscript
@@ -272,20 +270,14 @@ One command makes every figure and table that comes from the model. In Python (a
     cd Python
     python Reproduce.py
 
-From the Matlab code (about 2 minutes), in Matlab or in GNU Octave, a free program that runs Matlab code
-(https://octave.org/download):
+From the Matlab code (a few minutes), in Matlab:
 
     cd Matlab
     Reproduce
 
-Neither needs Excel, and neither changes the stored workbooks. They write to `results/python` and `results/matlab`:
-
-- the figures (.png) and tables (.csv);
-- `Checks.csv`: each number the manuscript prints, beside the model's. "match" means they agree to the printed digits,
-  "last digit" means the last digit is off by one, and "DIFFERS" means more than that;
-- `workbooks` (Matlab only): what each script would have written to its Excel workbook, as .csv files.
-
-Both print a summary and list the numbers that differ. When the manuscript changes, update ManuscriptValues.csv.
+They write the figures (.png) and tables (.csv) to `results/python` and `results/matlab`. Neither changes the stored
+workbooks: Reproduce.m copies the Flux and Power folders to `results/matlab/workbooks` and runs the scripts there. It
+replaces those copies each time, so do not edit them.
 
 The scripts do not cover the parts that are not simulation results: Figure 1, Tables 1-6, and Supplemental Data S1, S2, S3a
 and S8c. They redraw the data, not the manuscript's exact artwork.
@@ -361,10 +353,10 @@ and every flow except Jck, agree within 0.1%. These differences remain:
 
 ### Manuscript numbers that differ
 
-Reproduce.py lists every one. Apart from the time constants in the next section and the values that follow from them:
+Apart from the time constants in the next section and the values that follow from them:
 
 - **S9c, peak Jck.** All 16 peaks differ, by 0.4 to 11%. We do not know which run they came from. The peak lasts only
-  moments, so it also depends on the solver's time steps: Python and Octave differ from each other by up to 1.3%.
+  moments, so it also depends on the solver's time steps, by about 1%.
 - **S8b, Jbox at 50, 75 and 100%.** Printed as 600, 899 and 1199; the model gives 602, 901 and 1201.
 - **Table 8, CHO flow.** Printed as 890; the model gives 892, as in Table 9A.
 - **Table 12, PCr0.** Three values differ by 0.0002 to 0.0012 m.

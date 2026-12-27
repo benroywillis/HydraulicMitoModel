@@ -5,10 +5,13 @@
 Writes to results/python, next to the Matlab and Python folders:
   *.png       the figures
   *.csv       the tables, with more digits than the manuscript prints
-  Checks.csv  every number the manuscript prints, beside the model's
 
-The manuscript's numbers are in ManuscriptValues.csv. Matlab/Reproduce.m does the
-same from the Matlab scripts, so keep the names of tables, rows and columns alike.
+Matlab/Reproduce.m does the same from the Matlab scripts, so keep the names of
+tables, rows and columns alike.
+
+If the main folder has a file ManuscriptValues.csv, with the numbers printed in the
+manuscript (element,row,column,value), this also writes Checks.csv, which puts each
+of them beside the model's.
 """
 import csv
 import sys
@@ -26,6 +29,7 @@ from HydraulicModel import TANK_NAMES, load_param, simulate
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT/"results"/"python"
+PRINTED = ROOT/"ManuscriptValues.csv"
 
 RUNS = ["ProExFlux3min", "ProExFlux3minNoCHO", "ProExFlux6min", "S8bFlux",
         "Vmax90secFlux", "Vmax90secPower", "KineticsFlux", "KineticsPower"]
@@ -280,7 +284,7 @@ def check(tables):
     """Return [element, row, column, manuscript, model, status] for each printed number."""
     model = {(name, str(row), column): value for name, (columns, rows, values) in tables.items()
              for row, line in zip(rows, values) for column, value in zip(columns, line)}
-    with open(ROOT/"ManuscriptValues.csv", newline="") as f:
+    with open(PRINTED, newline="") as f:
         printed = list(csv.reader(f))[1:]
     return [[*key, text, model[tuple(key)], status(text, model[tuple(key)])] for *key, text in printed]
 
@@ -299,8 +303,12 @@ def main():
             writer.writerow([""] + columns)
             writer.writerows([row, *(f"{v:.8g}" for v in line)] for row, line in zip(rows, values))
     make_figures(runs, fits)
+    print(f"The results are in {OUT}")
+    return report(check(tables)) if PRINTED.exists() else 0
 
-    checks = check(tables)
+
+def report(checks):
+    """Write Checks.csv and print a summary. Return 1 if any number differs, otherwise 0."""
     with open(OUT/"Checks.csv", "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["element", "row", "column", "manuscript", "model", "status"])
@@ -316,7 +324,6 @@ def main():
         print("\nNumbers that differ from the manuscript by more than one in the last digit:")
         for name, row, column, text, value, _ in differs:
             print(f"  {name:10} {row + ', ' + column:36} manuscript {text:>8}   model {value:.5g}")
-    print(f"\nFigures, tables and Checks.csv are in {OUT}")
     return int(bool(differs))
 
 
