@@ -3,7 +3,7 @@
 A computer model of how muscle mitochondria supply energy during exercise. The model represents fuels and energy
 stores as tanks of water, and the reactions between them as pipes.
 
-Wayne Willis and colleagues wrote the model in Matlab. This repository holds the Matlab code, its stored results, and a Python version
+Wayne Willis and Benjamin Willis wrote the model in Matlab. This repository holds the Matlab code, its stored results, and a Python version
 that gives nearly the same results with free software. You do not need Matlab to use the Python version.
 
 1. Getting Started: install Python and SciPy.
@@ -11,7 +11,10 @@ that gives nearly the same results with free software. You do not need Matlab to
 3. Reproduce the manuscript.
 4. Known issues.
 5. Troubleshoot.
+6. License and citation.
 
+If you use this model in your research, please [cite our paper](#6-license-and-citation).
+TODO: fill in the link when the paper is published.
 
 ## 1. Getting Started
 
@@ -158,8 +161,8 @@ Help: https://docs.spyder-ide.org/current/panes/editor.html
 After a few seconds this prints one row for the end of each exercise stage. The last row should read (this
 example leaves out some columns):
 
-        t      NADH       PMF       ATP       PCR      Jbox      Jpdh       Jva
-        900.0000    7.3812    6.6151    5.3020    5.3020  310.1579  891.7317 1199.9999
+        t       NADH    PMF     ATP     PCR     Jbox    Jpdh    Jva
+        900.00  7.38    6.62    5.30    5.30    310.16  891.73  1199.99
 
 - `t` is time in seconds.
 - `FAT`, `CHO`, `NADH`, `PMF`, `ATP` and `PCR` are water levels in the tanks, in meters.
@@ -349,3 +352,11 @@ conductances throughout.
 - "can't open file HydraulicModel.py": you are in the wrong folder. Go to the folder that contains this README, then `cd Python`.
 - "Permission denied" when using --csv: close the file in Excel first.
 - No graph window appears: use --csv and draw the graph in Excel.
+
+
+## 6. License and citation
+
+This project is available under the MIT License. See [LICENSE](LICENSE).
+
+If you use this model in your research, please cite it. The citation details are in [CITATION.cff](CITATION.cff); on
+GitHub, click "Cite this repository" to copy them.

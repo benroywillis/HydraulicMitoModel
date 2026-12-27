@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite it as below."
+type: software
+title: "Mitochondria Hydraulic Model"
+abstract: >-
+  A computer model of how muscle mitochondria supply energy during exercise.
+  The model represents fuels and energy stores as tanks of water, and the
+  reactions between them as pipes. Includes Matlab and Python versions.
+authors:
+  - family-names: Willis
+    given-names: Wayne T.
+    affiliation: "Department of Medicine, University of Arizona"
+  - family-names: Willis
+    given-names: Benjamin R.
+    affiliation: "Department of Electrical, Computer, and Energy Engineering, Arizona State University"
+repository-code: "https://github.com/benroywillis/HydraulicMitoModel"
+license: MIT
+preferred-citation:
+  type: unpublished
+  title: "A Computational Model of the Hydraulic Analogy of Oxidative Phosphorylation"
+  authors:
+    - family-names: Willis
+      given-names: Wayne T.
+      affiliation: "Department of Medicine, University of Arizona"
+    - family-names: Willis
+      given-names: Benjamin R.
+      affiliation: "Department of Electrical, Computer, and Energy Engineering, Arizona State University"
+  year: 2026
+  notes: "Unpublished manuscript"
