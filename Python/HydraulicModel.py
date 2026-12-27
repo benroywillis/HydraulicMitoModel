@@ -34,15 +34,15 @@ def load_param(model):
 def simulate(name, **solver_options):
     protocol = PROTOCOLS[name]
     base = load_param(protocol.model)
-    for i, factor in protocol.scale.items():
-        base[i] *= factor
     demand_index = 11 if protocol.model == "flux" else 12
     rhs = partial(Metabolites, model=protocol.model)
 
     xo, start = XO, 0.0
     ts, xs, Js = [], [], []
-    for duration, activation, demand in protocol.stages:
+    for stage, (duration, activation, demand) in enumerate(protocol.stages):
         param = list(base)
+        for i, factor in protocol.scale.items():
+            param[i] *= factor[stage] if isinstance(factor, (list, tuple)) else factor
         for i in (1, 2, 3):  # Cpdh, Cetc, Cva
             param[i] *= activation
         param[demand_index] *= demand

@@ -40,6 +40,14 @@
             "program": "${workspaceFolder}/Python/FitKinetics.py",
             "args": [],
             "console": "integratedTerminal"
+        },
+        {
+            "name": "Reproduce the manuscript",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/Python/Reproduce.py",
+            "args": [],
+            "console": "integratedTerminal"
         }
     ],
     "inputs": [
@@ -52,6 +60,7 @@
                 "ProExFlux3min",
                 "ProExFlux3minNoCHO",
                 "ProExFlux6min",
+                "S8bFlux",
                 "10stageFlux",
                 "KineticsFlux",
                 "Vmax90secFlux",

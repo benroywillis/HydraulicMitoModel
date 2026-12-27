@@ -25,7 +25,8 @@ def on_off(rest, exercise):
 SPRINT_90 = [1, 1.5, 2.5, 5, 5, 5, 10, 30, 30]
 SPRINT_BOLT = [0.5, 0.5, 1, 1, 1, 1, 2, 2, 0.6]
 
-# `scale` multiplies individual parameters (zero-based index) for a whole run.
+# `scale` multiplies individual parameters (zero-based index): one number for a
+# whole run, or a list with one number per stage.
 PROTOCOLS = {
     "ProExFlux3min": Protocol(
         "Flux/A_ProExFlux3min.m", "flux", progressive(180, [0.03, 0.25, 0.50, 0.75, 1.0])),
@@ -34,6 +35,9 @@ PROTOCOLS = {
         {1: 0}),
     "ProExFlux6min": Protocol(
         "Flux/A_ProExFlux6min.m", "flux", progressive(360, [0.03, 0.25, 0.65, 0.85, 1.0])),
+    "S8bFlux": Protocol(
+        "Flux/S8bFlux.m", "flux", progressive(360, [0.03, 0.25, 0.50, 0.75, 1.0]),
+        {0: [1.02, 1.13, 1.30, 1.52, 1.79], 1: 0}),
     "10stageFlux": Protocol(
         "Flux/B_10stageFlux.m", "flux", on_off(0.03, [0.25, 0.65, 0.85, 1.0])),
     "KineticsFlux": Protocol(

@@ -16,7 +16,6 @@ import openpyxl
 
 from Fluxes import FLUX_NAMES
 from HydraulicModel import MATLAB, TANK_NAMES, simulate
-from Protocols import PROTOCOLS
 
 # Workbook, Jarray block, Tankarray block (None where Matlab did not store it here).
 STORED = {
@@ -83,9 +82,9 @@ def main():
                         help="largest acceptable difference, in percent (default 0.1)")
     parser.add_argument("--verbose", action="store_true", help="list each value over tolerance")
     args = parser.parse_args()
-    names = args.protocols or list(PROTOCOLS)
-    if unknown := set(names) - set(PROTOCOLS):
-        parser.error(f"unknown protocol(s): {', '.join(sorted(unknown))}")
+    names = args.protocols or list(STORED)
+    if unknown := set(names) - set(STORED):
+        parser.error(f"no stored Matlab results for: {', '.join(sorted(unknown))}")
 
     failed = False
     print(f"{'protocol':20}{'kind':8}{'n':>6}{'max diff %':>12}  worst at        over {args.tol:g}%")
